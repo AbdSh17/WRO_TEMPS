@@ -26,6 +26,10 @@ Z-axis (Yaw): Rotation around the vertical axis (like shaking your head "no")
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
 
-void IMU_setup(Adafruit_MPU6050 &imu);
+
+
+
+
+void IMU_setup(Adafruit_MPU6050 &imu, float *gyro_bias_z_dps, unsigned long *last_ms = 0);
 
 #endif

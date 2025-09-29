@@ -77,24 +77,56 @@ const int MIN_DISTANCE_FROM_WALL_LEFT = 30;
 const int MIN_DISTANCE_FROM_WALL_RIGHT = 30;
 const int MAX_DISTANCE_FROM_OBJECT = 20;
 
-const int IMU_MAX_DIFFERENCE = 5;
-
+// ======================= Correctness Vars =======================
+const int CORRECTNESS_CHECK_TIME = 0.5 * 1000;
+const int MAX_CORRECTNESS_COUNT = 1;
+int Correctness_check_count = 0;
 const int MAX_DISTANCE_TO_BACK = 0;
+unsigned long correctness_time;
+bool correctness_flag = false;
+float correctness_distance = 0.0;
+// ======================= Correctness Vars =======================
 
-int angle1 = 0;
-int angle2 = 90;
-int base_angle = 45; // 70
+// ======================= UltraSonic Vars =======================
 
+#define NO_OBJECT 0
+#define OBJECT_DETECTED 1
+#define OBJECT_AVOIDED 2
+
+#define RIGHT_OBJECT_DETECTED 0
+#define LEFT_OBJECT_DETECTED 0
+
+
+int detect_object_state = NO_OBJECT;
+unsigned long detect_object_time;
+float object_detection_distance;
+int detect_object_direction;
+// ======================= UltraSonic Vars =======================
+
+
+int base_angle = CENTER_RIGHT_ANGLE; 
+
+float gyro_bias_z_dps = 0.0;  // deg/s
+float turn_angle_deg  = 0.0;  // deg
+unsigned long last_ms = 0;
+
+
+unsigned long startTime;
+
+int old_angle;
 void setup() {
-  motor_setup();
-  // ultrasonic_setup();
-  // IMU_setup(imu);
-  servo_setup();
-  // set_servo_angle;'l''kkoooooooolpo(base_angle);
-  
 
   Serial.begin(9600);
-  Serial.println("Enter a servo angle (0 - 180):");
+
+  
+  ultrasonic_setup();
+  servo_setup(&old_angle);
+  IMU_setup(imu, &gyro_bias_z_dps, &last_ms);
+  motor_setup();
+
+  startTime = millis();
+  correctness_time = startTime;
+  detect_object_time = startTime;
 
 }
 
@@ -126,12 +158,67 @@ Motor_encoder: distance moved
 
 
 int current_angle = base_angle;
+
+int old_angle_temp = old_angle;
+
 void loop() {
+
+  // Serial.println(get_ultrasonic_output(trig_pins[FRONT_US], echo_pins[FRONT_US]));
+
+  // if (get_ultrasonic_output(trig_pins[FRONT_US], echo_pins[FRONT_US]) < FRONT_OBJECT_DETECTION)
+  // {
+  //   detect_object_state = OBJECT_DETECTED;
+  //   move_for_angle(&old_angle, RIGHT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
+  //   detect_object_time = millis();
+  //   object_detection_distance = get_distance();
+  //   detect_object_direction = RIGHT_OBJECT_DETECTED;
+    
+  //   /*
+  //   if left
+    
+  //   if right
+  //   */
+  // }
+
+  // if (detect_object_state == OBJECT_DETECTED && millis() - detect_object_time > 300)
+  // {
+  //   detect_object_state = OBJECT_AVOIDED;
+
+  //   if (detect_object_direction == RIGHT_OBJECT_DETECTED && (get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) > LEFT_OBJECT_DETECTION || get_distance() - object_detection_distance > MAX_TURN_DISTANCE))
+  //   {
+  //     move_for_angle(&old_angle, LEFT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
+  //   }
+
+  //   else if (detect_object_direction == LEFT_OBJECT_DETECTED && (get_ultrasonic_output(trig_pins[RIGHT_US], echo_pins[RIGHT_US]) > RIGHT_OBJECT_DETECTION || get_distance() - object_detection_distance > MAX_TURN_DISTANCE))
+  //   {
+  //     move_for_angle(&old_angle, RIGHT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
+  //   }
+  // }
+
+  // if (detect_object_state == OBJECT_AVOIDED && millis() - detect_object_time > 600)
+  // {
+  //   detect_object_state = NO_OBJECT;
+  //   if (old_angle > CENTER_RIGHT_ANGLE) 
+  //   {
+  //     move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
+  //   }
+
+  //   else if (old_angle < CENTER_RIGHT_ANGLE)
+  //   {
+  //     move_for_angle(&old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
+  //   }
+  // }
+
+
+  // 
+
   // if (Serial.available() > 0)
   // {
   //   int angle = Serial.parseInt();
-  //   move_for_angle(old_angle, angle);
-  //   old_angle = angle;
+
+  //   move_for_angle(&old_angle, angle, 220);
+  //   // set_servo_angle(angle);
+
 
   //   while (Serial.available() > 0) {
   //     Serial.read();
@@ -141,40 +228,93 @@ void loop() {
 
   // }
 
-
-
-  delay(4000);
-  move_for_angle(&current_angle, 90, 220); // right 
-  // set_servo_angle(0);
-  delay(1500);
-  move_for_angle(&current_angle, 0, 220); // right 
-  // set_servo_angle(90);
-  delay(1500);
-  move_for_angle(&current_angle, 60, 255); // right 
-
-
-  // set_speed(255);
   
-  // move_for_angle(85, 0); // left
-  // delay(1200);
-  // move_for_angle(0, 60); // right
-  // delay(500); 
 
-
+  // delay(200000);
   
-  // move_for_angle(angle2, base_angle); // right
-  // delay(1000);
 
-  // set_servo_angle(70);
+  // ============================== IMU Inputs ==============================
+  sensors_event_t a, g, temp;
+  imu.getEvent(&a, &g, &temp);
+
+  unsigned long now = millis();
+  float dt = (now - last_ms) / 1000.0;   // seconds
+  last_ms = now;
+
+  float z_dps = g.gyro.z * 57.2958;      // deg/s
+  float z_corr = z_dps - gyro_bias_z_dps;
+
+  turn_angle_deg += z_corr * dt;         // integrate yaw
+  Serial.println(turn_angle_deg, 2);
+  // ============================== IMU Inputs ==============================
+
+  if (Correctness_check_count < MAX_CORRECTNESS_COUNT && millis() - correctness_time > CORRECTNESS_CHECK_TIME && !correctness_flag)
+  {
+    
+    int current_distance = get_distance();
+    correctness_flag = correct_forward(turn_angle_deg, &old_angle);
+
+    if (correctness_flag) // if there's shift
+    {
+      Correctness_check_count++;
+      correctness_distance = get_distance() - current_distance;  
+    }
+
+    else
+    {
+      correctness_distance = 0.0;
+    }
+
+    correctness_time += CORRECTNESS_CHECK_TIME;
+  }
+  
+  if (Correctness_check_count < MAX_CORRECTNESS_COUNT - 1 && (millis() - correctness_time > 50) && correctness_flag && ((get_distance() - correctness_distance >= correctness_distance * 4) )) // || (turn_angle_deg < abs(MAX_DEGREE / 3)
+  {
+    correctness_flag = false;
+    correctness_distance = 0.0;
+    if (old_angle > CENTER_RIGHT_ANGLE)
+    {
+      move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
+    }
+
+    else if (old_angle < CENTER_RIGHT_ANGLE)
+    {
+      move_for_angle(&old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
+    }
+  }
+
+  delay(10);
+
+
+  // // All IMU inputs
+  // float imu_ax = a.acceleration.x / 9.81; // in g
+  // float imu_ay = a.acceleration.y / 9.81;
+  // float imu_az = a.acceleration.z / 9.81;
+
+  // float imu_gx = g.gyro.x * 57.2958; // convert rad/s to °deg/s 
+  // float imu_gy = g.gyro.y * 57.2958;
+  // float imu_gz = g.gyro.z * 57.2958;
+  // ============================== IMU Inputs ==============================
+
+
+
+
+  // delay(200000);
+
+  // if(get_ultrasonic_output(trig_pins[FRONT_US],echo_pins[FRONT_US]) <= 45 ){
+  // delay(100);
+  // move_for_angle(&current_angle, 0, 150); // left 
   // delay(1500);
-  // set_servo_angle(20);
+  // move_for_angle(&current_angle, 80, 150); // right 
   // delay(1500);
+  // move_for_angle(&current_angle, 20, 150); // left 
+  // delay(100);
+  // move_for_angle(&current_angle, CENTER_LEFT_ANGLE, 200); // right 
+  // }
+   
 
 
-  // move_for_angle(base_angle, angle1);
-  // delay(2500);
-  // move_for_angle(angle1, base_angle);
-  // delay(5000);
+
 
 
   // // ============================== Camera Inputs ==============================
@@ -189,27 +329,6 @@ void loop() {
   // int object_difference = object.substring(thirdColon + 1).toInt(); // Differenec from center 
   // // ============================== Camera Inputs ==============================
 
-  // // ============================== IMU Inputs ==============================
-  // imu.getEvent(&a, &g, &temp);
-  // unsigned long now = millis();
-  // float dt = (now - last_time) / 1000.0;  // convert ms to seconds
-  // last_time = now;
-
-  // float gyro_z = g.gyro.z * 57.2958; // rad/s to °/s
-  // turn_angle += gyro_z * dt;
-
-  // Serial.println(turn_angle);
-  // delay(10);
-
-  // All IMU inputs
-  // float imu_ax = a.acceleration.x / 9.81; // in g
-  // float imu_ay = a.acceleration.y / 9.81;
-  // float imu_az = a.acceleration.z / 9.81;
-
-  // float imu_gx = g.gyro.x * 57.2958; // convert rad/s to °deg/s 
-  // float imu_gy = g.gyro.y * 57.2958;
-  // float imu_gz = g.gyro.z * 57.2958;
-  // // ============================== IMU Inputs ==============================
 
   // // ============================== Ultrasonic Inputs ==============================
   // /*
@@ -232,6 +351,12 @@ void loop() {
   
   // delay(1000);
 }
+
+/*
+
+  
+
+*/
 
 /*
 #define GREEN_OBJECT 'G'

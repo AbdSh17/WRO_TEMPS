@@ -17,9 +17,19 @@ avoid any obstecle and know distances
 #define FRONT_US 1
 
 
-const int echo_pins [3] = {A2, A1, A0}; // all echo pins for three ultrasonics
-const int trig_pins [3] = {4, 7, 13}; // all trig pins for three ultrasonics
+const int echo_pins [3] = {4, 7, 9}; // all echo pins for three ultrasonics
+const int trig_pins [3] = {3, 6, 8}; // all trig pins for three ultrasonics
 const int ULTRASONICS_NUMBERS = 3;
+
+const int FRONT_OBJECT_DETECTION = 60;
+const int RIGHT_OBJECT_DETECTION = 28;
+const int LEFT_OBJECT_DETECTION = RIGHT_OBJECT_DETECTION;
+const int MAX_TURN_DISTANCE = 34;
+
+const int RIGHT_OBJECT_ANGLE = 90;
+const int LEFT_OBJECT_ANGLE = 0;
+
+const int OBJECT_DETECTION_SPEED = 200;
 
 void ultrasonic_setup();
 float get_ultrasonic_output(int trig, int echo);

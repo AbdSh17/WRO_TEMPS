@@ -16,18 +16,26 @@ decide to move the stering (srvo motor) left or right or keep still based on cam
 #include "moving.h"
 
 const int SERVO_PIN = 12;
+const int CENTER_RIGHT_ANGLE = 51; // 50
+const int CENTER_LEFT_ANGLE = 72; 
 const int CENTER_ANGLE = 45;
-const int LEFT_ANGLE = 45;
-const int RIGHT_ANGLE = 135;
+const int LEFT_ANGLE = 0;
+const int RIGHT_ANGLE = 90;
+const int START_ANGLE = 120; // 120
 
-#define SERVO_DELAY 14
-#define TURNINNG_DELAY 600
+const float MAX_DEGREE = 3;
+const int CORRECT_CENTER_RIGHT = 60; 
+const int CORRECTNESS_DEGREE = 3;
 
-void servo_setup();
+#define SERVO_DELAY 6
+// #define TURNINNG_DELAY 600
+
+void servo_setup(int *);
 void set_servo_angle(int);
 void turn_left();
 void turn_right();
 void return_center();
 void move_for_angle(int *, int, int);
+bool correct_forward(float turn_angle_deg, int *old_angle);
 
 #endif

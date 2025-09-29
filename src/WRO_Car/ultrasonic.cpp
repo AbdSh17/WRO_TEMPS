@@ -33,7 +33,6 @@ float get_ultrasonic_output(int trig, int echo)
 
   long duration = pulseIn(echo, HIGH);
   return  duration * 0.034 / 2; // distance = speed * time (duration) ( /2 because the duration in for going and back for the sonic)
-
 }
 
 int is_close_object(int distance)

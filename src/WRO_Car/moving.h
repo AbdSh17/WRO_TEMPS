@@ -12,10 +12,12 @@ move the car for any direction according to the main code observations
 
 #include <Arduino.h>
 
-const int motor_positive = 9, motor_negative = 8, ENA = 5;
+const int motor_positive = 11, motor_negative = 10, ENA = 5;
 
-const float wheelDiameter = 65.0; // mm
-const int pulsesPerRevolution = 495; // PPR
+
+const float wheelDiameter = 65.0f; // mm
+const int pulsesPerRevolution = 390.05f; // PPR
+const int FORWARD_SPEED = 255; // 200
 
 const byte encoderPinA = 2; // encoder Channel A
 const byte encoderPinB = 3; // encdoer chanel B
