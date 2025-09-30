@@ -29,7 +29,9 @@ const int CORRECTNESS_DEGREE = 3;
 const int RE_CORRECT_RIGHT_ANGLE = 110;
 const int RE_CORRECT_LEFT_ANGLE = 10;
 
-const int LAP_TURN_ANGLE = 20;
+const int LAP_TURN_ANGLE_LEFT = 20;
+const int LAP_TURN_ANGLE_RIGHT = 100;
+
 
 #define SERVO_DELAY 6
 // #define TURNINNG_DELAY 600

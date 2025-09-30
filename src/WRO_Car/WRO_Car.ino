@@ -118,6 +118,7 @@ int current_distance;
 
 // ======================= UltraSonic Vars =======================
 
+#define MAX_DIFF_BETWEEN_SIDES 100
 #define NO_OBJECT 0
 #define OBJECT_DETECTED 1
 #define OBJECT_AVOIDED 2
@@ -187,6 +188,9 @@ Ultrasonic: rd, ld, fd
 Motor_encoder: distance moved
 */ 
 
+#define RIGHT_TURN 'R'
+#define LEFT_TURN 'L'
+#define PENDING_TURN 'N'
 
 int current_angle = base_angle;
 
@@ -244,6 +248,11 @@ void loop() {
   // avoid_forward_object_us(turn_angle_deg);
   // correct_position(turn_angle_deg);
 
+  float right_us = get_ultrasonic_output(trig_pins[RIGHT_US], echo_pins[RIGHT_US]);
+  float left_us = get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]);
+  turn(determine_turning_type(right_us, left_us));
+
+/*
   if (get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) > MAX_NO_WALL_DISTANCE && lap_stat == forward_lap)
   {
     us_no_wall_count++;
@@ -255,7 +264,6 @@ void loop() {
       lap_time = millis();
       us_no_wall_count = 0;
     }
-    
   }
 
   else if (lap_stat == doing_lap && millis() - lap_time > 500)
@@ -275,6 +283,7 @@ void loop() {
       move_for_angle(&old_angle, CENTER_LEFT_ANGLE, OBJECT_DETECTION_SPEED);
     }
   }
+*/
 
   delay(10);
 
@@ -358,6 +367,70 @@ void loop() {
 #define RIGHT_OBJECT 'R'
 #define CENTER_OBJECT 'C'
 */
+
+char determine_turning_type(float rd_ultrasonic, float ld_ultrasonic){
+
+  float us_right_distance_diff = rd_ultrasonic - ld_ultrasonic;
+  float us_left_distance_diff = ld_ultrasonic - rd_ultrasonic;
+
+  if (us_right_distance_diff >= MAX_DIFF_BETWEEN_SIDES){
+    return RIGHT_TURN;
+  } else if (us_left_distance_diff >= MAX_DIFF_BETWEEN_SIDES){
+    return LEFT_TURN;
+  }
+
+  return PENDING_TURN;
+}
+
+void turn(char side){
+
+  if (side != PENDING_TURN){
+    int turn_us;
+    int turn_angle;
+    int center_angle;
+
+    if (side == RIGHT_TURN){
+      turn_us = RIGHT_US;
+      turn_angle = LAP_TURN_ANGLE_RIGHT;
+      center_angle = CENTER_RIGHT_ANGLE;
+    } else {
+      turn_us = LEFT_US;
+      turn_angle = LAP_TURN_ANGLE_LEFT;
+      center_angle = CENTER_LEFT_ANGLE;
+    }
+
+    if (get_ultrasonic_output(trig_pins[turn_us], echo_pins[turn_us]) > MAX_NO_WALL_DISTANCE && lap_stat == forward_lap)
+    {
+      us_no_wall_count++;
+      if (us_no_wall_count >= MAX_NO_WALL_COUNT)
+      {
+        lap_distance = get_distance();
+        lap_stat = doing_lap;
+        move_for_angle(&old_angle, turn_angle, OBJECT_DETECTION_SPEED);
+        lap_time = millis();
+        us_no_wall_count = 0;
+      }
+    }
+
+    else if (lap_stat == doing_lap && millis() - lap_time > 500)
+    {
+    if 
+    (abs(turn_angle_deg - 0)   < FORWARD_ANGLE_DIFFERENCE ||
+      abs(turn_angle_deg - 90)  < FORWARD_ANGLE_DIFFERENCE ||
+      abs(turn_angle_deg - 180) < FORWARD_ANGLE_DIFFERENCE ||
+      abs(turn_angle_deg - 270) < FORWARD_ANGLE_DIFFERENCE ||
+      abs(turn_angle_deg + 90)  < FORWARD_ANGLE_DIFFERENCE ||
+      abs(turn_angle_deg + 180) < FORWARD_ANGLE_DIFFERENCE ||
+      abs(turn_angle_deg + 270) < FORWARD_ANGLE_DIFFERENCE ||
+      get_distance() - lap_distance > MAX_LAP_DISTANCE ||
+      millis() - lap_time > MAX_TURN_LAP_TIME)
+      {
+        lap_stat = forward_lap;
+        move_for_angle(&old_angle, center_angle, OBJECT_DETECTION_SPEED);
+      }
+    }
+  }
+}
 
 void avoid_forward_object_us(int turn_angle_deg)
 {
