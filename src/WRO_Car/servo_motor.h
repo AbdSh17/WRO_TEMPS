@@ -17,7 +17,7 @@ decide to move the stering (srvo motor) left or right or keep still based on cam
 
 const int SERVO_PIN = 12;
 const int CENTER_RIGHT_ANGLE = 51; // 50
-const int CENTER_LEFT_ANGLE = 86; 
+const int CENTER_LEFT_ANGLE = 76; 
 const int CENTER_ANGLE = 45;
 const int LEFT_ANGLE = 0;
 const int RIGHT_ANGLE = 90;
@@ -28,6 +28,8 @@ const int CORRECT_CENTER_RIGHT = 60;
 const int CORRECTNESS_DEGREE = 3;
 const int RE_CORRECT_RIGHT_ANGLE = 110;
 const int RE_CORRECT_LEFT_ANGLE = 10;
+
+const int LAP_TURN_ANGLE = 20;
 
 #define SERVO_DELAY 6
 // #define TURNINNG_DELAY 600

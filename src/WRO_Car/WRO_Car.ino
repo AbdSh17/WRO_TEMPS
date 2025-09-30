@@ -194,19 +194,16 @@ int old_angle_temp = old_angle;
 
 #define forward_lap 0
 #define doing_lap 1
-#define finish_lap 2
 
 int lap_stat = 0;
 unsigned long lap_time;
+int us_no_wall_count = 0;
+float lap_distance;
+const int MAX_TURN_LAP_TIME = 4 * 10000;
+const int MAX_NO_WALL_DISTANCE = 120; // CM
 
 
 void loop() {
-  // Serial.println("Right US: ");
-  // Serial.println(get_ultrasonic_output(trig_pins[RIGHT_US], echo_pins[RIGHT_US]));
-  // Serial.print("LEFT US: ");
-  // Serial.println(get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]));
-  // // 
-
   // if (Serial.available() > 0)
   // {
   //   int angle = Serial.parseInt();
@@ -246,29 +243,38 @@ void loop() {
   // ============================== IMU Inputs ==============================
   // avoid_forward_object_us(turn_angle_deg);
   // correct_position(turn_angle_deg);
-  // Serial.println(get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]));
-  
-  if (get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) > 60 && lap_stat == forward_lap)
+
+  if (get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) > MAX_NO_WALL_DISTANCE && lap_stat == forward_lap)
   {
-    lap_stat = doing_lap;
-    move_for_angle(&old_angle, 20, OBJECT_DETECTION_SPEED);
-    lap_time = millis();
+    us_no_wall_count++;
+    if (us_no_wall_count >= MAX_NO_WALL_COUNT)
+    {
+      lap_distance = get_distance();
+      lap_stat = doing_lap;
+      move_for_angle(&old_angle, LAP_TURN_ANGLE, OBJECT_DETECTION_SPEED);
+      lap_time = millis();
+      us_no_wall_count = 0;
+    }
+    
   }
 
-  else if (lap_stat == doing_lap && millis() - lap_time > 300)
+  else if (lap_stat == doing_lap && millis() - lap_time > 500)
   {
-    // Serial.println(turn_angle_deg);
-    if ((turn_angle_deg < (10) && turn_angle_deg > (-10)) || (turn_angle_deg < (80) && turn_angle_deg > (100)) || (turn_angle_deg < abs(170) && turn_angle_deg > (190)) || (turn_angle_deg < (260) && turn_angle_deg > (280)) || (turn_angle_deg < (-80) && turn_angle_deg > (-100)) || (turn_angle_deg < (-170) && turn_angle_deg > (-190)) || (turn_angle_deg < (-260) && turn_angle_deg > (-280)))
+  if 
+   (abs(turn_angle_deg - 0)   < FORWARD_ANGLE_DIFFERENCE ||
+    abs(turn_angle_deg - 90)  < FORWARD_ANGLE_DIFFERENCE ||
+    abs(turn_angle_deg - 180) < FORWARD_ANGLE_DIFFERENCE ||
+    abs(turn_angle_deg - 270) < FORWARD_ANGLE_DIFFERENCE ||
+    abs(turn_angle_deg + 90)  < FORWARD_ANGLE_DIFFERENCE ||
+    abs(turn_angle_deg + 180) < FORWARD_ANGLE_DIFFERENCE ||
+    abs(turn_angle_deg + 270) < FORWARD_ANGLE_DIFFERENCE ||
+    get_distance() - lap_distance > MAX_LAP_DISTANCE ||
+    millis() - lap_time > MAX_TURN_LAP_TIME)
     {
-      Serial.print("EEEEEE");
       lap_stat = forward_lap;
-      move_for_angle(&old_angle, 110, OBJECT_DETECTION_SPEED);
-      move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, OBJECT_DETECTION_SPEED);
+      move_for_angle(&old_angle, CENTER_LEFT_ANGLE, OBJECT_DETECTION_SPEED);
     }
   }
-  
-
-
 
   delay(10);
 

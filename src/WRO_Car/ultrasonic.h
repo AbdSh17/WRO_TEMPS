@@ -30,6 +30,7 @@ const int RIGHT_OBJECT_ANGLE = 110;
 const int LEFT_OBJECT_ANGLE = 30;
 
 const int OBJECT_DETECTION_SPEED = 230;
+const int MAX_NO_WALL_COUNT = 2;
 
 void ultrasonic_setup();
 float get_ultrasonic_output(int trig, int echo);

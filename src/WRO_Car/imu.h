@@ -26,7 +26,7 @@ Z-axis (Yaw): Rotation around the vertical axis (like shaking your head "no")
 #include <Adafruit_MPU6050.h>
 #include <Adafruit_Sensor.h>
 
-
+const int FORWARD_ANGLE_DIFFERENCE = 0;
 
 
 

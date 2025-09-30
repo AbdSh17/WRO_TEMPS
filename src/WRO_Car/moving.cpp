@@ -35,7 +35,7 @@ void motor_setup()
 float get_distance()
 {
   float revolutions = encoderCount / (float)pulsesPerRevolution; // revolutions = encoderCount / pulsesPerRevolution
-  return revolutions * (wheelDiameter * PI); // distance in mm , distance = revolutions * (wheelDiameter * PI)
+  return revolutions * (wheelDiameter * PI) * 10; // distance in mm , distance = revolutions * (wheelDiameter * PI)
   // Serial.println(encoderCount);
 }
 
