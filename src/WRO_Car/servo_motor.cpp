@@ -66,38 +66,15 @@ bool correct_forward(float turn_angle_deg, int *old_angle)
   if (turn_angle_deg < -1 * MAX_DEGREE) // if it turned Left
   {
     move_for_angle(old_angle, 90, FORWARD_SPEED);
-
-    // if (*old_angle < CENTER_RIGHT_ANGLE - 20)
-    // {
-    //   move_for_angle(old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
-    // }
-
-    // else if (*old_angle > CENTER_RIGHT_ANGLE + 20)
-    // {
-    //   move_for_angle(old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
-    // }
-
     return true;
   }
 
   else if (turn_angle_deg > MAX_DEGREE) // if it turned Right
   {
     move_for_angle(old_angle, 40, FORWARD_SPEED);
-    
-    // if (*old_angle < CENTER_RIGHT_ANGLE - 20)
-    // {
-    //   move_for_angle(old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
-    // }
-
-    // else if (*old_angle > CENTER_RIGHT_ANGLE + 20)
-    // {
-    //   move_for_angle(old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
-    // }
-    
     return true;
   }
   
-
   return false;
 }
 

@@ -16,13 +16,38 @@ wroindia.org
 CAR: 
 30x20x30
 
-Interior Square:
-In Open Challenge rounds:
-Corridor width can be either 600 mm (narrow) or 1000 mm (wide), ±100 mm tolerance 
 
-In Obstacle Challenge rounds:
+The vehicle must be oriented so that the two wheels on the front axle (the judges must
+ask the team in advance which is axle is a front one) are located closer to the next
+corner section in the round driving direction whereas other two wheels are located
+closer to the corner section in opposite direction.
+
+The vehicle is then switched on. Only one switch is allowed to switch the vehicle on
+
+After vehicle is switched on, the vehicle should then be in a waiting state. Waiting for a
+Start button to be pressed.
+
+===== Round End =====
+1- The round timer expires.
+2- 
+
+============= In Open Challenge rounds =============
+Corridor width can be either 600 mm (narrow) or 1000 mm (wide), ±100 mm tolerance 
+====================================================
+
+
+
+============= In Obstacle Challenge rounds =============
 Corridor width is fixed at 1000 mm, ±10 mm tolerance 
 where parking lot and ovsacles are placed
+
+The starting direction in which the car must drive on the track (clockwise or counter clockwise)
+will vary in different challenge rounds
+The track consists of eight sections: four corner sections and four straightforward sections
+
+Every straightforward section is divided into 6 zones. Six internal zones within the section are
+for starting position of the car. 4 T-intersections and 2 X-intersections are used to position the
+traffic signs
 
 parking lot: 
 width - 20 cm fixed, Length: 1.5 *  length of the robot
@@ -31,15 +56,17 @@ The car might start from the starting lot (extra points) or in the middle zone
 The colour of the parking lot limitation is magenta / RGB (255, 0, 255).
 
 Traffic Sign:
-width: 50 mm
+height: 50 mm
 The colour of the red traffic signs is RGB (238, 39, 55).
 The colour of the green traffic signs is RGB (68, 214, 44)
 Every parking lot limitation is a rectangular parallelepiped with dimensions 200x20x100
 mm.
 The diameter of the circle is 85 mm.
 
+Depending on the randomization process before every round there could be up to 7 red
+parallelepipeds and up to 7 green parallelepipeds
 
-
+=================================================================
 */
 
 /*
@@ -84,7 +111,9 @@ int Correctness_check_count = 0;
 const int MAX_DISTANCE_TO_BACK = 0;
 unsigned long correctness_time;
 bool correctness_flag = false;
+bool disable_correctness = false;
 float correctness_distance = 0.0;
+int current_distance;
 // ======================= Correctness Vars =======================
 
 // ======================= UltraSonic Vars =======================
@@ -94,12 +123,14 @@ float correctness_distance = 0.0;
 #define OBJECT_AVOIDED 2
 
 #define RIGHT_OBJECT_DETECTED 0
-#define LEFT_OBJECT_DETECTED 0
+#define LEFT_OBJECT_DETECTED 1  
 
 
 int detect_object_state = NO_OBJECT;
 unsigned long detect_object_time;
 float object_detection_distance;
+float us_turn_distance_before;
+float us_turn_distance_after;
 int detect_object_direction;
 // ======================= UltraSonic Vars =======================
 
@@ -161,56 +192,20 @@ int current_angle = base_angle;
 
 int old_angle_temp = old_angle;
 
+#define forward_lap 0
+#define doing_lap 1
+#define finish_lap 2
+
+int lap_stat = 0;
+unsigned long lap_time;
+
+
 void loop() {
-
-  // Serial.println(get_ultrasonic_output(trig_pins[FRONT_US], echo_pins[FRONT_US]));
-
-  // if (get_ultrasonic_output(trig_pins[FRONT_US], echo_pins[FRONT_US]) < FRONT_OBJECT_DETECTION)
-  // {
-  //   detect_object_state = OBJECT_DETECTED;
-  //   move_for_angle(&old_angle, RIGHT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
-  //   detect_object_time = millis();
-  //   object_detection_distance = get_distance();
-  //   detect_object_direction = RIGHT_OBJECT_DETECTED;
-    
-  //   /*
-  //   if left
-    
-  //   if right
-  //   */
-  // }
-
-  // if (detect_object_state == OBJECT_DETECTED && millis() - detect_object_time > 300)
-  // {
-  //   detect_object_state = OBJECT_AVOIDED;
-
-  //   if (detect_object_direction == RIGHT_OBJECT_DETECTED && (get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) > LEFT_OBJECT_DETECTION || get_distance() - object_detection_distance > MAX_TURN_DISTANCE))
-  //   {
-  //     move_for_angle(&old_angle, LEFT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
-  //   }
-
-  //   else if (detect_object_direction == LEFT_OBJECT_DETECTED && (get_ultrasonic_output(trig_pins[RIGHT_US], echo_pins[RIGHT_US]) > RIGHT_OBJECT_DETECTION || get_distance() - object_detection_distance > MAX_TURN_DISTANCE))
-  //   {
-  //     move_for_angle(&old_angle, RIGHT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
-  //   }
-  // }
-
-  // if (detect_object_state == OBJECT_AVOIDED && millis() - detect_object_time > 600)
-  // {
-  //   detect_object_state = NO_OBJECT;
-  //   if (old_angle > CENTER_RIGHT_ANGLE) 
-  //   {
-  //     move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
-  //   }
-
-  //   else if (old_angle < CENTER_RIGHT_ANGLE)
-  //   {
-  //     move_for_angle(&old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
-  //   }
-  // }
-
-
-  // 
+  // Serial.println("Right US: ");
+  // Serial.println(get_ultrasonic_output(trig_pins[RIGHT_US], echo_pins[RIGHT_US]));
+  // Serial.print("LEFT US: ");
+  // Serial.println(get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]));
+  // // 
 
   // if (Serial.available() > 0)
   // {
@@ -227,6 +222,8 @@ void loop() {
   //   Serial.println("Enter next angle:");
 
   // }
+
+
 
   
 
@@ -245,43 +242,33 @@ void loop() {
   float z_corr = z_dps - gyro_bias_z_dps;
 
   turn_angle_deg += z_corr * dt;         // integrate yaw
-  Serial.println(turn_angle_deg, 2);
+  // Serial.println(turn_angle_deg, 2);
   // ============================== IMU Inputs ==============================
-
-  if (Correctness_check_count < MAX_CORRECTNESS_COUNT && millis() - correctness_time > CORRECTNESS_CHECK_TIME && !correctness_flag)
+  // avoid_forward_object_us(turn_angle_deg);
+  // correct_position(turn_angle_deg);
+  // Serial.println(get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]));
+  
+  if (get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) > 60 && lap_stat == forward_lap)
   {
-    
-    int current_distance = get_distance();
-    correctness_flag = correct_forward(turn_angle_deg, &old_angle);
+    lap_stat = doing_lap;
+    move_for_angle(&old_angle, 20, OBJECT_DETECTION_SPEED);
+    lap_time = millis();
+  }
 
-    if (correctness_flag) // if there's shift
+  else if (lap_stat == doing_lap && millis() - lap_time > 300)
+  {
+    // Serial.println(turn_angle_deg);
+    if ((turn_angle_deg < (10) && turn_angle_deg > (-10)) || (turn_angle_deg < (80) && turn_angle_deg > (100)) || (turn_angle_deg < abs(170) && turn_angle_deg > (190)) || (turn_angle_deg < (260) && turn_angle_deg > (280)) || (turn_angle_deg < (-80) && turn_angle_deg > (-100)) || (turn_angle_deg < (-170) && turn_angle_deg > (-190)) || (turn_angle_deg < (-260) && turn_angle_deg > (-280)))
     {
-      Correctness_check_count++;
-      correctness_distance = get_distance() - current_distance;  
+      Serial.print("EEEEEE");
+      lap_stat = forward_lap;
+      move_for_angle(&old_angle, 110, OBJECT_DETECTION_SPEED);
+      move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, OBJECT_DETECTION_SPEED);
     }
-
-    else
-    {
-      correctness_distance = 0.0;
-    }
-
-    correctness_time += CORRECTNESS_CHECK_TIME;
   }
   
-  if (Correctness_check_count < MAX_CORRECTNESS_COUNT - 1 && (millis() - correctness_time > 50) && correctness_flag && ((get_distance() - correctness_distance >= correctness_distance * 4) )) // || (turn_angle_deg < abs(MAX_DEGREE / 3)
-  {
-    correctness_flag = false;
-    correctness_distance = 0.0;
-    if (old_angle > CENTER_RIGHT_ANGLE)
-    {
-      move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
-    }
 
-    else if (old_angle < CENTER_RIGHT_ANGLE)
-    {
-      move_for_angle(&old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
-    }
-  }
+
 
   delay(10);
 
@@ -311,8 +298,6 @@ void loop() {
   // delay(100);
   // move_for_angle(&current_angle, CENTER_LEFT_ANGLE, 200); // right 
   // }
-   
-
 
 
 
@@ -367,6 +352,102 @@ void loop() {
 #define RIGHT_OBJECT 'R'
 #define CENTER_OBJECT 'C'
 */
+
+void avoid_forward_object_us(int turn_angle_deg)
+{
+  if ((get_ultrasonic_output(trig_pins[FRONT_US], echo_pins[FRONT_US]) < FRONT_OBJECT_DETECTION) && detect_object_state == NO_OBJECT)
+  {
+    disable_correctness = true;
+    detect_object_state = OBJECT_DETECTED;
+    set_speed(0);
+    delay(50);
+    move_for_angle(&old_angle, LEFT_OBJECT_ANGLE, OBJECT_DETECTION_SPEED);
+
+    detect_object_time = millis();
+    object_detection_distance = get_distance();
+    detect_object_direction = LEFT_OBJECT_DETECTED;
+  }
+
+  else if (detect_object_state == OBJECT_DETECTED && (millis() - detect_object_time > 50))
+  {
+    us_turn_distance_before = get_distance() - object_detection_distance;
+    if ((detect_object_direction == RIGHT_OBJECT_DETECTED) && ((get_ultrasonic_output(trig_pins[LEFT_US], echo_pins[LEFT_US]) < LEFT_OBJECT_DETECTION) || (get_distance() - object_detection_distance > MAX_TURN_DISTANCE)))
+    {
+      move_for_angle(&old_angle, 0, FORWARD_SPEED);
+      detect_object_state = OBJECT_AVOIDED;
+    }
+
+    else if ((detect_object_direction == LEFT_OBJECT_DETECTED) && ((get_ultrasonic_output(trig_pins[RIGHT_US], echo_pins[RIGHT_US]) < RIGHT_OBJECT_DETECTION) || (get_distance() - object_detection_distance > MAX_TURN_DISTANCE)))
+    {
+      move_for_angle(&old_angle, 110, FORWARD_SPEED);
+      detect_object_state = OBJECT_AVOIDED;
+    }
+    us_turn_distance_after = get_distance();
+  }
+
+  else if ((detect_object_state == OBJECT_AVOIDED) && (millis() - detect_object_time > 500) && ((turn_angle_deg < abs(5)) || get_distance() - us_turn_distance_after > us_turn_distance_before * 10))
+  {
+    detect_object_state = NO_OBJECT;
+    if (old_angle > CENTER_RIGHT_ANGLE) 
+    {
+      move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
+    }
+
+    else if (old_angle < CENTER_RIGHT_ANGLE)
+    {
+      move_for_angle(&old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
+    }
+    // disable_correctness = false;
+  }
+}
+
+void correct_position(float turn_angle_deg)
+{
+  if (disable_correctness)
+  {
+    return;
+  }
+
+
+  if (Correctness_check_count < MAX_CORRECTNESS_COUNT && millis() - correctness_time > CORRECTNESS_CHECK_TIME && !correctness_flag)
+  {
+    
+    current_distance = get_distance();
+    correctness_flag = correct_forward(turn_angle_deg, &old_angle);
+
+    if (correctness_flag) // if there's shift
+    {
+      Correctness_check_count++;
+      correctness_distance = get_distance() - current_distance;  
+    }
+
+    else
+    {
+      correctness_distance = 0.0;
+    }
+
+    correctness_time += CORRECTNESS_CHECK_TIME;
+  }
+  
+  if (correctness_flag && (millis() - correctness_time > 50) && ((get_distance() - correctness_distance - current_distance >= correctness_distance * 5) )) // || (turn_angle_deg < abs(MAX_DEGREE / 5)
+  {
+    correctness_flag = false;
+    correctness_distance = 0.0;
+    if (old_angle > CENTER_RIGHT_ANGLE)
+    {
+      move_for_angle(&old_angle, RE_CORRECT_LEFT_ANGLE, FORWARD_SPEED);
+      delay(50);
+      move_for_angle(&old_angle, CENTER_LEFT_ANGLE, FORWARD_SPEED);
+    }
+
+    else if (old_angle < CENTER_RIGHT_ANGLE)
+    {
+      move_for_angle(&old_angle, RE_CORRECT_RIGHT_ANGLE, FORWARD_SPEED);
+      delay(50);
+      move_for_angle(&old_angle, CENTER_RIGHT_ANGLE, FORWARD_SPEED);
+    }
+  }
+}
 
 //                   object color  number of pixels     Left/Right/Center  how far from center    imu dimantions--------------------------------------------------------  ultrasonics data --------------------------------------------  total moved distance 
 // void get_inputs(char object_color, int object_area, char object_direction, int object_difference, float turn_angle, float rd_ultrasonic, float ld_ultrasonic, float fd_ultrasonic, float total_distance)
